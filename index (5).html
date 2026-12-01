@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aventura en Alaska: Gráfico de Líneas — Disneynature Osos</title>
+  <style>
+    /* ==========================================================
+       PALETA EXCLUSIVA DE TONOS VERDES Y TOKENS DE DISEÑO
+       ========================================================== */
+    :root {
+      --forest: #1b4332;
+      --emerald: #2e8b57;
+      --emerald-dark: #216640;
+      --mint: #a8d5ba;
+      --olive: #6b8e23;
+      --olive-dark: #506b19;
+      --pastel-bg: #f1f8f3;
+      --soft-mint: #e3f2e7;
+      --card-bg: #ffffff;
+      --border-green: #c7e2d0;
+      --text-main: #163628;
+      --text-muted: #496c5c;
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow-card: 0 10px 28px rgba(27, 67, 50, 0.09);
+      --shadow-btn: 0 5px 0 var(--emerald-dark);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--pastel-bg);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 18px;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(168, 213, 186, 0.35) 0%, transparent 42%),
+        radial-gradient(circle at 88% 82%, rgba(107, 142, 35, 0.14) 0%, transparent 45%),
+        radial-gradient(var(--border-green) 1.4px, transparent 1.4px);
+      background-size: 100% 100%, 100% 100%, 26px 26px;
+    }
+
+    .game-shell {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ==========================================================
+       HUD SUPERIOR DEL JUEGO (NIVEL, PROGRESO, ESTRELLAS, REINICIO)
+       ========================================================== */
+    .hud-bar {
+      background-color: var(--card-bg);
+      border: 2px solid var(--border-green);
+      border-radius: var(--radius-xl);
+      padding: 14px 20px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      color: var(--forest);
+      font-size: 1rem;
+    }
+
+    .hud-progress-wrap {
+      flex: 1;
+      min-width: 210px;
+      max-width: 380px;
+    }
+
+    .hud-progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .progress-track {
+      height: 12px;
+      background-color: var(--soft-mint);
+      border: 1.5px solid var(--mint);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--olive), var(--emerald));
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .star-pill {
+      background-color: var(--soft-mint);
+      border: 1.5px solid var(--mint);
+      color: var(--forest);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-hud-reset {
+      background-color: var(--pastel-bg);
+      color: var(--forest);
+      border: 1.5px solid var(--border-green);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .btn-hud-reset:hover {
+      background-color: var(--soft-mint);
+    }
+
+    .btn-hud-reset:active {
+      transform: scale(0.97);
+    }
+
+    /* ==========================================================
+       ESCENARIO PRINCIPAL Y TRANSICIONES DE ETAPAS
+       ========================================================== */
+    .stage-card {
+      background-color: var(--card-bg);
+      border: 2px solid var(--border-green);
+      border-radius: var(--radius-xl);
+      padding: 26px;
+      box-shadow: var(--shadow-card);
+      animation: stageEnter 0.35s ease;
+    }
+
+    @keyframes stageEnter {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .stage-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--soft-mint);
+      color: var(--emerald-dark);
+      border: 1px solid var(--mint);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .stage-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--forest);
+      margin-bottom: 8px;
+      line-height: 1.25;
+    }
+
+    .stage-lead {
+      color: var(--text-muted);
+      font-size: 1rem;
+      margin-bottom: 20px;
+      max-width: 760px;
+    }
+
+    /* Botones de acción tipo juego */
+    .btn-game {
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      padding: 12px 22px;
+      border-radius: var(--radius-md);
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s, filter 0.2s, background-color 0.2s;
+    }
+
+    .btn-game:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+
+    .btn-game:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary-game {
+      background-color: var(--emerald);
+      color: #ffffff;
+      box-shadow: var(--shadow-btn);
+    }
+
+    .btn-primary-game:hover:not(:disabled) {
+      background-color: var(--emerald-dark);
+    }
+
+    .btn-olive-game {
+      background-color: var(--olive);
+      color: #ffffff;
+      box-shadow: 0 5px 0 var(--olive-dark);
+    }
+
+    .btn-olive-game:hover:not(:disabled) {
+      background-color: var(--olive-dark);
+    }
+
+    .btn-ghost-game {
+      background-color: var(--soft-mint);
+      color: var(--forest);
+      border: 1.5px solid var(--mint);
+    }
+
+    .btn-ghost-game:hover:not(:disabled) {
+      background-color: #d3ebd9;
+    }
+
+    .stage-footer-actions {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1.5px solid var(--soft-mint);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* ==========================================================
+       PANTALLA DE INICIO
+       ========================================================== */
+    .hero-banner {
+      background: linear-gradient(135deg, var(--forest) 0%, var(--emerald) 100%);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 720px) {
+      .hero-banner {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .hero-banner .hero-svg-wrap {
+        margin: 0 auto;
+      }
+    }
+
+    .hero-banner h1 {
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .hero-banner p {
+      color: #dff4e7;
+      font-size: 1rem;
+      max-width: 580px;
+    }
+
+    .levels-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 760px) {
+      .levels-preview-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .level-mini-card {
+      background-color: var(--pastel-bg);
+      border: 1.5px solid var(--border-green);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .level-mini-card .num {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--olive-dark);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .level-mini-card h3 {
+      font-size: 1rem;
+      color: var(--forest);
+      margin-bottom: 6px;
+    }
+
+    .level-mini-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================
+       NIVEL 1: TABLA DE DATOS + MINI-RETO DE RECONOCIMIENTO
+       ========================================================== */
+    .level1-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .level1-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1.5px solid var(--border-green);
+    }
+
+    th {
+      background-color: var(--forest);
+      color: #ffffff;
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 0.92rem;
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-green);
+      font-size: 0.94rem;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:nth-child(even) {
+      background-color: var(--pastel-bg);
+    }
+
+    .challenge-panel {
+      background-color: var(--pastel-bg);
+      border: 1.5px solid var(--border-green);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .challenge-panel h3 {
+      color: var(--forest);
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+    }
+
+    .challenge-panel p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .choice-btn {
+      background-color: var(--card-bg);
+      color: var(--forest);
+      border: 2px solid var(--border-green);
+      border-radius: var(--radius-md);
+      padding: 12px 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      background-color: var(--soft-mint);
+      border-color: var(--emerald);
+    }
+
+    .choice-btn.correct {
+      background-color: var(--emerald);
+      color: #ffffff;
+      border-color: var(--forest);
+    }
+
+    .choice-btn.wrong {
+      background-color: #e3ecd6;
+      color: var(--olive-dark);
+      border-color: var(--olive);
+    }
+
+    /* ==========================================================
+       NIVEL 2: PLANO CARTESIANO INTERACTIVO
+       ========================================================== */
+    .level2-layout {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 840px) {
+      .level2-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .checklist-box {
+      background-color: var(--pastel-bg);
+      border: 1.5px solid var(--border-green);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .checklist-box h3 {
+      font-size: 0.98rem;
+      color: var(--forest);
+      margin-bottom: 10px;
+    }
+
+    .month-chip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .month-chip {
+      background-color: var(--card-bg);
+      border: 1.5px solid var(--border-green);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+
+    .month-chip.placed {
+      border-color: var(--emerald);
+      background-color: var(--soft-mint);
+    }
+
+    .chip-badge {
+      background-color: var(--mint);
+      color: var(--forest);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .month-chip.placed .chip-badge {
+      background-color: var(--emerald);
+      color: #ffffff;
+    }
+
+    .chart-box {
+      background-color: #fbfefc;
+      border: 2px dashed var(--mint);
+      border-radius: var(--radius-md);
+      padding: 8px;
+      user-select: none;
+    }
+
+    svg#lineChart {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    .grid-line {
+      stroke: #dceee2;
+      stroke-width: 1.2;
+    }
+
+    .axis-line {
+      stroke: var(--forest);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+    }
+
+    .axis-label {
+      fill: var(--forest);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .tick-label {
+      fill: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .click-target {
+      fill: transparent;
+      cursor: pointer;
+    }
+
+    .click-target:hover {
+      fill: rgba(46, 139, 87, 0.22);
+    }
+
+    .user-line {
+      fill: none;
+      stroke: var(--emerald);
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .user-point {
+      fill: var(--forest);
+      stroke: #ffffff;
+      stroke-width: 2.5;
+      cursor: pointer;
+    }
+
+    .point-correct {
+      fill: var(--emerald) !important;
+      stroke: #d8f3dc !important;
+      stroke-width: 3.5 !important;
+    }
+
+    .point-error {
+      fill: var(--olive) !important;
+      stroke: var(--forest) !important;
+      stroke-dasharray: 2.5, 2;
+    }
+
+    /* ==========================================================
+       NIVEL 3: DESAFÍO DE INTERPRETACIÓN
+       ========================================================== */
+    .quiz-card {
+      background-color: var(--pastel-bg);
+      border: 1.5px solid var(--border-green);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .quiz-meta {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--olive-dark);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .quiz-question {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--forest);
+      margin-bottom: 16px;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quiz-opt-btn {
+      width: 100%;
+      text-align: left;
+      background-color: var(--card-bg);
+      color: var(--text-main);
+      border: 2px solid var(--border-green);
+      border-radius: var(--radius-md);
+      padding: 12px 15px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .quiz-opt-btn:hover:not(:disabled) {
+      background-color: var(--soft-mint);
+      border-color: var(--emerald);
+    }
+
+    .quiz-opt-btn.is-correct {
+      background-color: var(--emerald);
+      color: #ffffff;
+      border-color: var(--forest);
+    }
+
+    .quiz-opt-btn.is-wrong {
+      background-color: #e4ecd9;
+      color: var(--olive-dark);
+      border-color: var(--olive);
+    }
+
+    /* ==========================================================
+       CAJAS DE MENSAJES Y PANTALLA FINAL
+       ========================================================== */
+    .feedback-banner {
+      margin-top: 14px;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.94rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .feedback-banner.show {
+      display: flex;
+    }
+
+    .fb-success {
+      background-color: #dcf2e4;
+      border: 1.5px solid var(--emerald);
+      color: var(--forest);
+    }
+
+    .fb-hint {
+      background-color: #eef5e6;
+      border: 1.5px solid var(--olive);
+      color: #2f4518;
+    }
+
+    .victory-box {
+      text-align: center;
+      padding: 12px 10px 6px;
+    }
+
+    .victory-badge-wrap {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      background-color: var(--soft-mint);
+      border: 2.5px solid var(--emerald);
+      border-radius: var(--radius-xl);
+      padding: 20px 30px;
+      margin: 14px 0 20px;
+    }
+
+    .stars-display {
+      font-size: 1.9rem;
+      letter-spacing: 6px;
+      color: var(--emerald);
+      margin: 8px 0;
+    }
+
+    .score-summary {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--forest);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <!-- BARRA SUPERIOR DE PROGRESO Y PUNTAJE -->
+    <nav class="hud-bar" aria-label="Estado de la misión">
+      <div class="hud-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="#2e8b57" aria-hidden="true">
+          <circle cx="12" cy="15" r="4.5"/>
+          <circle cx="6.5" cy="9.5" r="2"/>
+          <circle cx="10" cy="6.5" r="2"/>
+          <circle cx="14" cy="6.5" r="2"/>
+          <circle cx="17.5" cy="9.5" r="2"/>
+        </svg>
+        <span>Bosque de Alaska</span>
+      </div>
+
+      <div class="hud-progress-wrap">
+        <div class="hud-progress-labels">
+          <span id="hudStageLabel">Inicio</span>
+          <span id="hudPercentLabel">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="hudProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="star-pill" title="Estrellas de exploración">
+          <span>★</span>
+          <span id="hudStarsCount">0</span>
+        </div>
+        <button type="button" class="btn-hud-reset" id="btnGlobalReset">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          Reiniciar juego
+        </button>
+      </div>
+    </nav>
+
+    <!-- ========================================================
+         PANTALLA 0: INICIO / MISIÓN
+         ======================================================== -->
+    <section class="stage-card" id="screen-intro">
+      <div class="hero-banner">
+        <div>
+          <span class="badge" style="background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; display: inline-block; margin-bottom: 10px;">
+            DISNEYNATURE: OSOS • SIMULACIÓN JUGABLE
+          </span>
+          <h1>Rastrea el crecimiento de Scout de primavera a otoño</h1>
+          <p>En las montañas nevadas de Alaska, la osa Sky guía a sus cachorros Scout y Amber hacia la costa rica en salmones. Supera los 3 niveles de exploración para registrar su peso, construir su gráfico de líneas y ganar tu insignia de Guardabosques.</p>
+        </div>
+        <!-- Ilustración SVG de Oso Pardo -->
+        <svg class="hero-svg-wrap" width="104" height="104" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" fill="#1b4332" stroke="#a8d5ba" stroke-width="3"/>
+          <circle cx="29" cy="32" r="11" fill="#2e8b57"/>
+          <circle cx="29" cy="32" r="5" fill="#6b8e23"/>
+          <circle cx="71" cy="32" r="11" fill="#2e8b57"/>
+          <circle cx="71" cy="32" r="5" fill="#6b8e23"/>
+          <ellipse cx="50" cy="53" rx="28" ry="25" fill="#2e8b57"/>
+          <ellipse cx="50" cy="60" rx="13" ry="10" fill="#a8d5ba"/>
+          <circle cx="39" cy="47" r="3" fill="#f1f8f3"/>
+          <circle cx="61" cy="47" r="3" fill="#f1f8f3"/>
+          <ellipse cx="50" cy="56" rx="5" ry="3.5" fill="#1b4332"/>
+          <path d="M 45 63 Q 50 67 55 63" stroke="#1b4332" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="levels-preview-grid">
+        <div class="level-mini-card">
+          <div class="num">Nivel 1 • Campo Base</div>
+          <h3>Registro de Scout</h3>
+          <p>Consulta la bitácora mensual de peso (abril a septiembre) y supera el reto inicial de observación.</p>
+        </div>
+        <div class="level-mini-card">
+          <div class="num">Nivel 2 • Cartografía</div>
+          <h3>Gráfico de Líneas</h3>
+          <p>Coloca cada punto en el plano cartesiano y traza la línea de crecimiento paso a paso.</p>
+        </div>
+        <div class="level-mini-card">
+          <div class="num">Nivel 3 • Análisis</div>
+          <h3>Lectura de Tendencias</h3>
+          <p>Responde preguntas rápidas sobre los cambios de peso y la pendiente del gráfico.</p>
+        </div>
+      </div>
+
+      <div class="stage-footer-actions">
+        <span style="font-size: 0.9rem; color: var(--text-muted);">
+          🌿 Consejo: Gana estrellas completando cada reto al primer intento.
+        </span>
+        <button type="button" class="btn-game btn-primary-game" id="btnStartMission">
+          Comenzar misión
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         NIVEL 1: CAMPO BASE Y REGISTRO
+         ======================================================== -->
+    <section class="stage-card hidden" id="screen-level1">
+      <span class="stage-tag">Nivel 1 de 3 • Campo Base</span>
+      <h2 class="stage-title">Bitácora de peso de Scout</h2>
+      <p class="stage-lead">Revisa los datos registrados por los guardabosques desde que Sky y sus cachorros dejaron la guarida en abril hasta la llegada del otoño en septiembre.</p>
+
+      <div class="level1-grid">
+        <table>
+          <thead>
+            <tr>
+              <th>Mes de observación</th>
+              <th>Peso de Scout</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Abril</strong> (Salida de guarida)</td>
+              <td><strong>5 kg</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Mayo</strong> (Praderas verdes)</td>
+              <td><strong>10 kg</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Junio</strong> (Inicio del verano)</td>
+              <td><strong>15 kg</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Julio</strong> (Temporada de salmones)</td>
+              <td><strong>25 kg</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Agosto</strong> (Festín en el río)</td>
+              <td><strong>35 kg</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Septiembre</strong> (Preparación otoñal)</td>
+              <td><strong>40 kg</strong></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="challenge-panel">
+          <h3>Mini-reto de reconocimiento</h3>
+          <p>Antes de ir al plano cartesiano: ¿cuántos kilogramos ganó Scout entre <strong>junio</strong> (15 kg) y <strong>agosto</strong> (35 kg)?</p>
+          <div class="choice-grid" id="l1Choices">
+            <button type="button" class="choice-btn" data-val="10">+10 kg</button>
+            <button type="button" class="choice-btn" data-val="15">+15 kg</button>
+            <button type="button" class="choice-btn" data-val="20">+20 kg</button>
+            <button type="button" class="choice-btn" data-val="25">+25 kg</button>
+          </div>
+          <div class="feedback-banner" id="l1Feedback"></div>
+        </div>
+      </div>
+
+      <div class="stage-footer-actions">
+        <button type="button" class="btn-game btn-ghost-game" data-goto="intro">Volver al inicio</button>
+        <button type="button" class="btn-game btn-primary-game" id="btnToLevel2" disabled>
+          Siguiente nivel: Gráfico de Líneas →
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         NIVEL 2: CONSTRUCCIÓN DEL GRÁFICO DE LÍNEAS
+         ======================================================== -->
+    <section class="stage-card hidden" id="screen-level2">
+      <span class="stage-tag">Nivel 2 de 3 • Construcción Interactiva</span>
+      <h2 class="stage-title">Traza el gráfico de líneas de Scout</h2>
+      <p class="stage-lead">Haz clic en las intersecciones de la cuadrícula para colocar el peso de cada mes. Puedes hacer clic en otro punto de la misma columna para reajustarlo.</p>
+
+      <div class="level2-layout">
+        <div class="checklist-box">
+          <h3>Puntos por ubicar (6/6)</h3>
+          <div class="month-chip-list" id="l2Checklist"></div>
+          <div class="controls" style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
+            <button type="button" class="btn-game btn-primary-game" id="btnVerifyChart">
+              Verificar respuesta
+            </button>
+            <button type="button" class="btn-game btn-ghost-game" id="btnClearChart">
+              Limpiar puntos
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="chart-box">
+            <svg id="lineChart" viewBox="0 0 640 370" role="img" aria-label="Plano cartesiano interactivo del peso de Scout"></svg>
+          </div>
+          <div class="feedback-banner" id="l2Feedback"></div>
+        </div>
+      </div>
+
+      <div class="stage-footer-actions">
+        <button type="button" class="btn-game btn-ghost-game" data-goto="level1">← Nivel 1</button>
+        <button type="button" class="btn-game btn-primary-game" id="btnToLevel3" disabled>
+          Siguiente nivel: Interpretación →
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         NIVEL 3: DESAFÍO DE INTERPRETACIÓN EN EL BOSQUE
+         ======================================================== -->
+    <section class="stage-card hidden" id="screen-level3">
+      <span class="stage-tag">Nivel 3 de 3 • Análisis de Tendencias</span>
+      <h2 class="stage-title">Desafío de interpretación en el bosque</h2>
+      <p class="stage-lead">Observa la evolución del peso de Scout (5 kg → 10 kg → 15 kg → 25 kg → 35 kg → 40 kg) y responde cada pregunta.</p>
+
+      <div class="quiz-card">
+        <div class="quiz-meta" id="qCounterLabel">Pregunta 1 de 3</div>
+        <div class="quiz-question" id="qPromptText"></div>
+        <div class="quiz-options" id="qOptionsWrap"></div>
+        <div class="feedback-banner" id="qFeedbackBanner"></div>
+      </div>
+
+      <div class="stage-footer-actions">
+        <button type="button" class="btn-game btn-ghost-game" data-goto="level2">← Nivel 2</button>
+        <button type="button" class="btn-game btn-olive-game" id="btnNextOrFinishQ" disabled>
+          Siguiente pregunta →
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         PANTALLA FINAL: INSIGNIA DE GUARDABOSQUES
+         ======================================================== -->
+    <section class="stage-card hidden" id="screen-victory">
+      <div class="victory-box">
+        <span class="stage-tag">Misión Completada • Alaska</span>
+        <h2 class="stage-title">¡Insignia de Guardabosques obtenida!</h2>
+        <p class="stage-lead" style="margin: 0 auto 8px;">Has seguido el crecimiento de Scout desde la primavera hasta el otoño, construido su gráfico de líneas y analizado sus tendencias en el bosque.</p>
+
+        <div class="victory-badge-wrap">
+          <svg width="84" height="84" viewBox="0 0 100 100" aria-hidden="true">
+            <polygon points="50,6 63,28 89,33 71,52 75,78 50,67 25,78 29,52 11,33 37,28" fill="#2e8b57" stroke="#1b4332" stroke-width="3"/>
+            <circle cx="50" cy="48" r="16" fill="#e3f2e7"/>
+            <circle cx="45" cy="46" r="2.3" fill="#1b4332"/>
+            <circle cx="55" cy="46" r="2.3" fill="#1b4332"/>
+            <path d="M 46 52 Q 50 55 54 52" stroke="#1b4332" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </svg>
+          <div class="stars-display" id="finalStarsVisual">★★★</div>
+          <div class="score-summary" id="finalScoreText">Estrellas ganadas: 0 / 6</div>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+          <button type="button" class="btn-game btn-primary-game" id="btnPlayAgain">
+            Reiniciar juego
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* ============================================================
+       DATOS DEL JUEGO Y ESTADO GLOBAL
+       ============================================================ */
+    const MONTHS = ['Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Sept.'];
+    const FULL_MONTHS = ['Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre'];
+    const TARGET_WEIGHTS = [5, 10, 15, 25, 35, 40];
+    const Y_SCALE = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45];
+
+    const QUIZ_QUESTIONS = [
+      {
+        question: '¿En qué tramo de meses se produce el mayor salto de peso por mes (+10 kg cada mes)?',
+        options: [
+          { text: 'De abril a mayo', correct: false },
+          { text: 'De junio a agosto', correct: true },
+          { text: 'De agosto a septiembre', correct: false }
+        ],
+        hint: 'Compara cuánto sube cada mes: de junio a julio sube 10 kg (15 a 25) y de julio a agosto otros 10 kg (25 a 35).'
+      },
+      {
+        question: '¿Cuál es el aumento total de peso de Scout desde abril (5 kg) hasta septiembre (40 kg)?',
+        options: [
+          { text: '40 kg', correct: false },
+          { text: '45 kg', correct: false },
+          { text: '35 kg', correct: true }
+        ],
+        hint: 'Resta el peso inicial de abril al peso final de septiembre: 40 kg − 5 kg.'
+      },
+      {
+        question: '¿Qué describe mejor la tendencia de la línea en el gráfico de Scout?',
+        options: [
+          { text: 'Una tendencia creciente: el peso sube mes a mes', correct: true },
+          { text: 'Una tendencia decreciente: el peso baja en verano', correct: false },
+          { text: 'Una línea horizontal sin cambios', correct: false }
+        ],
+        hint: 'Observa si la línea avanza hacia arriba de izquierda a derecha.'
+      }
+    ];
+
+    const STAGES = ['intro', 'level1', 'level2', 'level3', 'victory'];
+    const STAGE_TITLES = {
+      intro: 'Pantalla de inicio',
+      level1: 'Nivel 1 • Campo Base',
+      level2: 'Nivel 2 • Gráfico de Líneas',
+      level3: 'Nivel 3 • Interpretación',
+      victory: 'Insignia de Guardabosques'
+    };
+
+    const state = {
+      currentStage: 'intro',
+      stars: 0,
+      l1Completed: false,
+      l1AttemptedWrong: false,
+      userWeights: Array(6).fill(null),
+      l2VerifiedCorrect: false,
+      l2AttemptedWrong: false,
+      qIndex: 0,
+      qAnsweredCorrect: false,
+      qAttemptedWrong: false
+    };
+
+    /* ============================================================
+       NAVEGACIÓN ENTRE PANTALLAS Y ACTUALIZACIÓN DEL HUD
+       ============================================================ */
+    function goToStage(stageId) {
+      if (!STAGES.includes(stageId)) return;
+      state.currentStage = stageId;
+
+      STAGES.forEach(id => {
+        const el = document.getElementById(`screen-${id}`);
+        if (el) el.classList.toggle('hidden', id !== stageId);
+      });
+
+      updateHud();
+
+      if (stageId === 'level2') {
+        renderChecklist();
+        renderChart();
+      } else if (stageId === 'level3') {
+        renderQuizQuestion();
+      } else if (stageId === 'victory') {
+        renderVictoryScreen();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateHud() {
+      const idx = STAGES.indexOf(state.currentStage);
+      const percent = Math.round((idx / (STAGES.length - 1)) * 100);
+      document.getElementById('hudStageLabel').textContent = STAGE_TITLES[state.currentStage];
+      document.getElementById('hudPercentLabel').textContent = `${percent}%`;
+      document.getElementById('hudProgressFill').style.width = `${percent}%`;
+      document.getElementById('hudStarsCount').textContent = state.stars;
+    }
+
+    function showBanner(elementId, type, text) {
+      const el = document.getElementById(elementId);
+      el.className = `feedback-banner show ${type === 'success' ? 'fb-success' : 'fb-hint'}`;
+      el.textContent = text;
+    }
+
+    function hideBanner(elementId) {
+      const el = document.getElementById(elementId);
+      el.className = 'feedback-banner';
+      el.textContent = '';
+    }
+
+    /* ============================================================
+       NIVEL 1: LÓGICA DEL MINI-RETO
+       ============================================================ */
+    function initLevel1() {
+      const buttons = document.querySelectorAll('#l1Choices .choice-btn');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.l1Completed) return;
+          const val = Number(btn.dataset.val);
+
+          if (val === 20) {
+            state.l1Completed = true;
+            btn.classList.add('correct');
+            buttons.forEach(b => (b.disabled = true));
+            if (!state.l1AttemptedWrong) {
+              state.stars += 2;
+              updateHud();
+            }
+            document.getElementById('btnToLevel2').disabled = false;
+            showBanner('l1Feedback', 'success', '¡Correcto! 35 kg − 15 kg = +20 kg en dos meses. ¡Avanza al Nivel 2!');
+          } else {
+            state.l1AttemptedWrong = true;
+            btn.classList.add('wrong');
+            btn.disabled = true;
+            showBanner('l1Feedback', 'hint', 'Pista: Resta el peso de junio (15 kg) al peso de agosto (35 kg).');
+          }
+        });
+      });
+    }
+
+    /* ============================================================
+       NIVEL 2: PLANO CARTESIANO SVG INTERACTIVO
+       ============================================================ */
+    const svg = document.getElementById('lineChart');
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const margin = { top: 24, right: 28, bottom: 48, left: 62 };
+    const svgW = 640;
+    const svgH = 370;
+    const plotW = svgW - margin.left - margin.right;
+    const plotH = svgH - margin.top - margin.bottom;
+
+    function getX(monthIdx) {
+      return margin.left + (monthIdx / (MONTHS.length - 1)) * plotW;
+    }
+
+    function getY(weightVal) {
+      return margin.top + plotH - (weightVal / 45) * plotH;
+    }
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    function renderChecklist() {
+      const list = document.getElementById('l2Checklist');
+      list.innerHTML = '';
+      FULL_MONTHS.forEach((mName, idx) => {
+        const chip = document.createElement('div');
+        const w = state.userWeights[idx];
+        chip.className = `month-chip ${w !== null ? 'placed' : ''}`;
+        chip.innerHTML = `
+          <span>${mName}</span>
+          <span class="chip-badge">${w !== null ? w + ' kg' : 'Pendiente'}</span>
+        `;
+        list.appendChild(chip);
+      });
+    }
+
+    function renderChart() {
+      svg.innerHTML = '';
+
+      // Cuadrícula horizontal (peso)
+      Y_SCALE.forEach(val => {
+        const y = getY(val);
+        svg.appendChild(createSvgEl('line', {
+          x1: margin.left, y1: y, x2: svgW - margin.right, y2: y, class: 'grid-line'
+        }));
+        const txt = createSvgEl('text', {
+          x: margin.left - 10, y: y + 4, 'text-anchor': 'end', class: 'tick-label'
+        });
+        txt.textContent = `${val} kg`;
+        svg.appendChild(txt);
+      });
+
+      // Cuadrícula vertical (meses)
+      MONTHS.forEach((m, idx) => {
+        const x = getX(idx);
+        svg.appendChild(createSvgEl('line', {
+          x1: x, y1: margin.top, x2: x, y2: margin.top + plotH, class: 'grid-line'
+        }));
+        const txt = createSvgEl('text', {
+          x: x, y: margin.top + plotH + 22, 'text-anchor': 'middle', class: 'tick-label'
+        });
+        txt.textContent = m;
+        svg.appendChild(txt);
+      });
+
+      // Ejes principales
+      svg.appendChild(createSvgEl('line', {
+        x1: margin.left, y1: margin.top, x2: margin.left, y2: margin.top + plotH, class: 'axis-line'
+      }));
+      svg.appendChild(createSvgEl('line', {
+        x1: margin.left, y1: margin.top + plotH, x2: svgW - margin.right, y2: margin.top + plotH, class: 'axis-line'
+      }));
+
+      // Títulos de ejes
+      const yLabel = createSvgEl('text', {
+        x: 16, y: margin.top + plotH / 2,
+        transform: `rotate(-90, 16, ${margin.top + plotH / 2})`,
+        'text-anchor': 'middle', class: 'axis-label'
+      });
+      yLabel.textContent = 'Peso (kg)';
+      svg.appendChild(yLabel);
+
+      const xLabel = createSvgEl('text', {
+        x: margin.left + plotW / 2, y: svgH - 6,
+        'text-anchor': 'middle', class: 'axis-label'
+      });
+      xLabel.textContent = 'Meses de observación';
+      svg.appendChild(xLabel);
+
+      // Línea conectando puntos colocados
+      const coords = [];
+      state.userWeights.forEach((w, idx) => {
+        if (w !== null) coords.push(`${getX(idx)},${getY(w)}`);
+      });
+      if (coords.length > 1) {
+        svg.appendChild(createSvgEl('polyline', {
+          points: coords.join(' '),
+          class: 'user-line'
+        }));
+      }
+
+      // Intersecciones clicables
+      MONTHS.forEach((_, mIdx) => {
+        Y_SCALE.forEach(val => {
+          const cx = getX(mIdx);
+          const cy = getY(val);
+
+          svg.appendChild(createSvgEl('circle', {
+            cx, cy, r: 3, fill: '#b7dec3'
+          }));
+
+          const hit = createSvgEl('circle', {
+            cx, cy, r: 14, class: 'click-target'
+          });
+          const title = createSvgEl('title');
+          title.textContent = `${FULL_MONTHS[mIdx]}: ${val} kg`;
+          hit.appendChild(title);
+
+          hit.addEventListener('click', () => {
+            state.userWeights[mIdx] = val;
+            state.l2VerifiedCorrect = false;
+            document.getElementById('btnToLevel3').disabled = true;
+            hideBanner('l2Feedback');
+            renderChecklist();
+            renderChart();
+          });
+
+          svg.appendChild(hit);
+        });
+      });
+
+      // Puntos colocados por el jugador
+      state.userWeights.forEach((w, mIdx) => {
+        if (w !== null) {
+          const cx = getX(mIdx);
+          const cy = getY(w);
+          let cls = 'user-point';
+          if (state.l2VerifiedCorrect) {
+            cls += ' point-correct';
+          } else if (state.l2AttemptedWrong && w !== TARGET_WEIGHTS[mIdx]) {
+            cls += ' point-error';
+          }
+
+          svg.appendChild(createSvgEl('circle', {
+            cx, cy, r: 7.5, class: cls
+          }));
+
+          const badge = createSvgEl('text', {
+            x: cx, y: cy - 11,
+            'text-anchor': 'middle',
+            fill: '#1b4332',
+            'font-size': '11.5px',
+            'font-weight': '700'
+          });
+          badge.textContent = `${w} kg`;
+          svg.appendChild(badge);
+        }
+      });
+    }
+
+    document.getElementById('btnVerifyChart').addEventListener('click', () => {
+      const missing = [];
+      const wrong = [];
+
+      state.userWeights.forEach((w, idx) => {
+        if (w === null) missing.push(FULL_MONTHS[idx]);
+        else if (w !== TARGET_WEIGHTS[idx]) wrong.push(FULL_MONTHS[idx]);
+      });
+
+      if (missing.length > 0) {
+        showBanner('l2Feedback', 'hint', `Falta colocar el punto de: ${missing.join(', ')}.`);
+        return;
+      }
+
+      if (wrong.length === 0) {
+        state.l2VerifiedCorrect = true;
+        if (!state.l2AttemptedWrong) {
+          state.stars += 2;
+          updateHud();
+        }
+        document.getElementById('btnToLevel3').disabled = false;
+        renderChart();
+        showBanner('l2Feedback', 'success', '¡Gráfico exacto! La curva ascendente refleja el crecimiento de Scout. Ya puedes pasar al Nivel 3.');
+      } else {
+        state.l2AttemptedWrong = true;
+        renderChart();
+        showBanner('l2Feedback', 'hint', `Pista: Revisa los puntos marcados en verde oliva en ${wrong.join(', ')} y haz clic en su altura correcta.`);
+      }
+    });
+
+    document.getElementById('btnClearChart').addEventListener('click', () => {
+      state.userWeights = Array(6).fill(null);
+      state.l2VerifiedCorrect = false;
+      document.getElementById('btnToLevel3').disabled = true;
+      hideBanner('l2Feedback');
+      renderChecklist();
+      renderChart();
+    });
+
+    /* ============================================================
+       NIVEL 3: PREGUNTAS DE INTERPRETACIÓN
+       ============================================================ */
+    function renderQuizQuestion() {
+      const q = QUIZ_QUESTIONS[state.qIndex];
+      state.qAnsweredCorrect = false;
+      state.qAttemptedWrong = false;
+
+      document.getElementById('qCounterLabel').textContent = `Pregunta ${state.qIndex + 1} de ${QUIZ_QUESTIONS.length}`;
+      document.getElementById('qPromptText').textContent = q.question;
+      hideBanner('qFeedbackBanner');
+
+      const nextBtn = document.getElementById('btnNextOrFinishQ');
+      nextBtn.disabled = true;
+      nextBtn.textContent = state.qIndex === QUIZ_QUESTIONS.length - 1
+        ? 'Obtener insignia de Guardabosques ★'
+        : 'Siguiente pregunta →';
+
+      const wrap = document.getElementById('qOptionsWrap');
+      wrap.innerHTML = '';
+
+      q.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quiz-opt-btn';
+        btn.textContent = opt.text;
+
+        btn.addEventListener('click', () => {
+          if (state.qAnsweredCorrect) return;
+
+          if (opt.correct) {
+            state.qAnsweredCorrect = true;
+            btn.classList.add('is-correct');
+            wrap.querySelectorAll('button').forEach(b => (b.disabled = true));
+            if (!state.qAttemptedWrong) {
+              state.stars += 1;
+              updateHud();
+            }
+            nextBtn.disabled = false;
+            showBanner('qFeedbackBanner', 'success', '¡Muy bien! Respuesta correcta.');
+          } else {
+            state.qAttemptedWrong = true;
+            btn.classList.add('is-wrong');
+            btn.disabled = true;
+            showBanner('qFeedbackBanner', 'hint', q.hint);
+          }
+        });
+
+        wrap.appendChild(btn);
+      });
+    }
+
+    document.getElementById('btnNextOrFinishQ').addEventListener('click', () => {
+      if (state.qIndex < QUIZ_QUESTIONS.length - 1) {
+        state.qIndex += 1;
+        renderQuizQuestion();
+      } else {
+        goToStage('victory');
+      }
+    });
+
+    /* ============================================================
+       PANTALLA FINAL Y REINICIO GLOBAL
+       ============================================================ */
+    function renderVictoryScreen() {
+      const maxStars = 7; // 2 (Nivel 1) + 2 (Nivel 2) + 3 (Nivel 3)
+      const ratio = state.stars / maxStars;
+      const visualStars = ratio >= 0.85 ? '★★★' : ratio >= 0.5 ? '★★☆' : '★☆☆';
+      document.getElementById('finalStarsVisual').textContent = visualStars;
+      document.getElementById('finalScoreText').textContent = `Estrellas de exploración: ${state.stars} / ${maxStars}`;
+    }
+
+    function resetEntireGame() {
+      state.stars = 0;
+      state.l1Completed = false;
+      state.l1AttemptedWrong = false;
+      state.userWeights = Array(6).fill(null);
+      state.l2VerifiedCorrect = false;
+      state.l2AttemptedWrong = false;
+      state.qIndex = 0;
+      state.qAnsweredCorrect = false;
+      state.qAttemptedWrong = false;
+
+      document.querySelectorAll('#l1Choices .choice-btn').forEach(b => {
+        b.disabled = false;
+        b.classList.remove('correct', 'wrong');
+      });
+      hideBanner('l1Feedback');
+      document.getElementById('btnToLevel2').disabled = true;
+      document.getElementById('btnToLevel3').disabled = true;
+      hideBanner('l2Feedback');
+
+      goToStage('intro');
+    }
+
+    // Eventos generales de navegación y reinicio
+    document.getElementById('btnStartMission').addEventListener('click', () => goToStage('level1'));
+    document.getElementById('btnToLevel2').addEventListener('click', () => goToStage('level2'));
+    document.getElementById('btnToLevel3').addEventListener('click', () => goToStage('level3'));
+    document.getElementById('btnGlobalReset').addEventListener('click', resetEntireGame);
+    document.getElementById('btnPlayAgain').addEventListener('click', resetEntireGame);
+
+    document.querySelectorAll('[data-goto]').forEach(btn => {
+      btn.addEventListener('click', () => goToStage(btn.dataset.goto));
+    });
+
+    // Inicialización
+    initLevel1();
+    updateHud();
+  </script>
+</body>
+</html>
